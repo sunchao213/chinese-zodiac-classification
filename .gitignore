@@ -1,0 +1,14 @@
+.venv/
+.cache/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+data/
+datasets/
+runs/
+*.pdparams
+*.pdopt
+*.zip
+.env
+.streamlit/secrets.toml
+

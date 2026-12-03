@@ -1,0 +1,6 @@
+paddlepaddle==3.2.2
+numpy==1.26.4
+Pillow==11.3.0
+matplotlib==3.10.7
+streamlit==1.50.0
+

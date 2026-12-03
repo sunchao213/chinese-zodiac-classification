@@ -1,0 +1,14 @@
+[
+  {"id": 0, "folder": "rat", "name_zh": "鼠"},
+  {"id": 1, "folder": "ox", "name_zh": "牛"},
+  {"id": 2, "folder": "tiger", "name_zh": "虎"},
+  {"id": 3, "folder": "rabbit", "name_zh": "兔"},
+  {"id": 4, "folder": "dragon", "name_zh": "龙"},
+  {"id": 5, "folder": "snake", "name_zh": "蛇"},
+  {"id": 6, "folder": "horse", "name_zh": "马"},
+  {"id": 7, "folder": "goat", "name_zh": "羊"},
+  {"id": 8, "folder": "monkey", "name_zh": "猴"},
+  {"id": 9, "folder": "rooster", "name_zh": "鸡"},
+  {"id": 10, "folder": "dog", "name_zh": "狗"},
+  {"id": 11, "folder": "pig", "name_zh": "猪"}
+]

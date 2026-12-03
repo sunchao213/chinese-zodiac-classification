@@ -1,2 +1,140 @@
-# chinese-zodiac-classification
-chinese-zodiac-classification
+# 十二生肖图像分类
+
+基于 **PaddlePaddle 3.2.2** 的课程实践项目。复用飞桨视觉模型，重点完成数据处理、VGG16与ResNet18的训练对比、至少10次调参、指标分析和图片预测。
+
+当前代码提供完整实验流程；没有声称完成正式训练，也没有预置识别成绩。流程检查模型必须与正式模型区分。
+
+## 1 代码和数据放在哪里
+
+本机代码：`E:\人工智能\chinese-zodiac-classification`
+
+本机已整理的数据：`E:\人工智能\zodiac_dataset_clean`
+
+训练7076张、验证638张、测试601张，共8315张。数据已有固定划分，**不用重新随机划分，也不用复制到仓库**。图片、权重、运行环境和下载缓存已加入忽略规则，避免提交大文件。
+
+```text
+chinese-zodiac-classification/
+  zodiac/                数据加载、模型、训练、指标、预测
+  configs/               两种模型的基础配置
+  scripts/               安装、生成12组实验、汇总结果
+  tests/                 标签、泄漏、指标和模型检查
+  app.py                 本地图片上传预测页面
+  classes.json           十二生肖的标准编号
+  requirements.txt
+  runs/                  训练后自动生成，不提交Git
+```
+
+## 2 安装环境
+
+建议Python **3.12**。在项目目录的PowerShell中运行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/setup.ps1
+```
+
+或者手动创建环境：
+
+```powershell
+py -3.12 -m venv .venv
+$env:TEMP = "$PWD\.cache\tmp"
+$env:TMP = $env:TEMP
+$env:PIP_CACHE_DIR = "$PWD\.cache\pip"
+New-Item -ItemType Directory -Force $env:TEMP | Out-Null
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+```
+
+运行环境和缓存都放在项目目录中。本项目设置Paddle模型下载缓存为 `.cache/paddle/`。使用现有Python安装只读取解释器，不把项目环境放到C盘。以后调用项目内的 `.venv\Scripts\python.exe`，无需激活环境。
+
+本依赖文件安装CPU版，先用CPU跑通流程。正式训练可使用AI Studio GPU；GPU版Paddle须按飞桨官方安装说明匹配CUDA与驱动，不能只在CPU版上加 `--device gpu:0`。AI Studio中直接运行 `python -m zodiac ...`，把数据路径换成云端实际目录。
+
+## 3 先检查数据
+
+```powershell
+.\.venv\Scripts\python.exe -m zodiac check-data --data-root ..\zodiac_dataset_clean --check-images
+```
+
+检查12类标签、清单对应关系、解码和跨集合文件级重复，结果写入 `runs/data_check.json`。不能替代全量人工检查错标和同源变体。每位组员审核两个类别，保持客观一致规则，不因为模型预测失败就删除测试图片。
+
+原目录 `ratt` 已整理为 `rat`。数字标签沿用鼠0、牛1、虎2、兔3、龙4、蛇5、马6、羊7、猴8、鸡9、狗10、猪11。加载器使用数据目录内的 `classes.json` 和 `train.txt/valid.txt/test.txt`，不按文件夹字母排序编号。
+
+## 4 跑一次小规模流程检查
+
+```powershell
+.\.venv\Scripts\python.exe -m zodiac train --data-root ..\zodiac_dataset_clean --config configs/resnet18.json --output runs/smoke_resnet18 --epochs 1 --batch-size 4 --image-size 64 --limit-per-class 2 --no-pretrained
+```
+
+每类只用2张训练和验证图片，从随机权重跑1轮；只确认训练、保存和加载可用。这个模型会标记为 `smoke_only`，**不代表正式准确率，也不计入正式调参实验**。输出目录非空时程序会拒绝覆盖，请使用新的实验名称。
+
+## 5 正式训练两种模型
+
+```powershell
+.\.venv\Scripts\python.exe -m zodiac train --data-root ..\zodiac_dataset_clean --config configs/resnet18.json --output runs/resnet18_A
+.\.venv\Scripts\python.exe -m zodiac train --data-root ..\zodiac_dataset_clean --config configs/vgg16.json --output runs/vgg16_A
+```
+
+默认224×224输入、Adam、学习率0.0001、批大小16、20轮、种子42、预训练微调。第一次会下载官方预训练权重；下载失败会明确报错，不会悄悄切换成随机初始化。离线可显式传 `--no-pretrained`，但报告必须注明；不要把不同预训练条件的成绩直接归因于网络结构。
+
+预处理保留完整图像，以白边等比例补齐到输入尺寸，按ImageNet均值和标准差归一化。训练可增强；验证、测试和单图预测采用一致的固定预处理。所有层参与微调。
+
+**VGG16结构调整**：保留官方VGG16的13个卷积层，用全局平均池化和 `512 → 128 → 12` 轻量分类头代替原始大分类头，使用ReLU和Dropout。它是“VGG16卷积主干加轻量分类头”，报告必须如实写明修改，不能声称完全未修改的标准VGG16。ResNet18保留原骨干，将输出改为12类。损失函数为交叉熵。
+
+每个实验目录包含：
+
+- `best.pdparams`：按验证准确率选择的权重；
+- `metadata.json`：类别、预处理、数据指纹、配置、参数量、最佳轮次和耗时；
+- `history.csv`、`learning_curves.png`：每轮训练和验证记录；
+- `best_validation/`：最佳模型的验证指标、每类指标和混淆矩阵。
+
+训练只读取train和valid，不读取test。固定种子有助于比较，但不保证不同设备完全一致。数据指纹含训练/验证图片内容，可发现训练后数据被修改。
+
+## 6 十二组对比实验
+
+先生成配置和空白记录，不自动启动12次训练：
+
+```powershell
+.\.venv\Scripts\python.exe scripts/run_experiments.py --data-root ..\zodiac_dataset_clean
+```
+
+每个模型六组：A基础；B学习率0.0003；C学习率0.00003；D为SGD动量0.9、学习率0.001；E关闭增强；F增加轻微旋转和颜色扰动。共12次真实训练后可完成课程要求。D同时改变学习率与优化器，只能比较整体配置效果。
+
+生成后可由两名模型负责人各执行6份配置。确认设备和时间后也可一次运行：
+
+```powershell
+.\.venv\Scripts\python.exe scripts/run_experiments.py --data-root ..\zodiac_dataset_clean --run
+.\.venv\Scripts\python.exe scripts/summarize_runs.py --runs runs --output runs/comparison.csv
+```
+
+脚本失败即停，不跳过非空目录，也不自动覆盖；需要继续时单独运行尚未完成的配置。汇总只包含正式完整运行的验证结果，排除smoke模型；两种数据指纹不同的实验不能当作同条件比较。
+
+## 7 最终评估和单张预测
+
+各模型通过验证集选好配置后，才评估测试集：
+
+```powershell
+.\.venv\Scripts\python.exe -m zodiac evaluate --data-root ..\zodiac_dataset_clean --checkpoint runs/resnet18_A --split test
+```
+
+输出Accuracy、Macro Precision/Recall/F1、每类precision/recall/F1、混淆矩阵、逐张预测和错误案例清单。默认评估valid，测试必须显式指定。smoke模型默认禁止作为测试模型。
+
+```powershell
+.\.venv\Scripts\python.exe -m zodiac predict --checkpoint runs/resnet18_A --image "E:\待识别图片.jpg"
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+演示界面只监听本机地址。上传图片不会发送到第三方服务。预测随模型加载同一套类别顺序和预处理，显示最高3类分数；softmax分数不是校准后的正确概率。
+
+## 8 数据局限与报告
+
+现有数据混合实拍、卡通、玩具、雕塑与卡牌，龙类含中西方龙。可以按现有标签做“十二生肖相关图像分类”，在报告说明画风、背景和水印可能产生分类捷径，不声称模型具备纯粹的动物形态识别能力。数据年份不完整，不按文件名编造早中晚时期。
+
+提交前补充原始下载页面与许可说明；不要把来源未知的大量图片直接公开到GitHub。报告建议包括数据统计与清洗、网络结构、预处理、12组实验、最终测试、混淆矩阵及错误原因。每位成员撰写本人模块，组长统一结论。
+
+## 9 代码检查
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+无需额外测试框架。缺少Paddle时，数据与指标检查仍可执行，模型与训练检查会明确标为跳过；不能把跳过当作模型验证成功。
+
+参考框架：[PaddlePaddle](https://github.com/PaddlePaddle/Paddle)、[PaddleClas](https://github.com/PaddlePaddle/PaddleClas)。本仓库直接使用PaddlePaddle内置视觉模型，不需要额外克隆整个PaddleClas。
