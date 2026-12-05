@@ -13,6 +13,13 @@ from zodiac.metrics import classification_metrics
 from zodiac.cli import check_dataset
 
 
+def temporary_test_directory():
+    # Always stay on the project's drive, regardless of the caller's TEMP setting.
+    base=PROJECT_ROOT/".cache"/"test-tmp"
+    base.mkdir(parents=True,exist_ok=True)
+    return tempfile.TemporaryDirectory(dir=base)
+
+
 def create_dataset(root):
     classes=json.loads((PROJECT_ROOT/"classes.json").read_text(encoding="utf-8"))
     (root/"classes.json").write_text(json.dumps(classes,ensure_ascii=False),encoding="utf-8")
@@ -29,7 +36,7 @@ def create_dataset(root):
 
 class DataAndMetricTests(unittest.TestCase):
     def setUp(self):
-        self.temp=tempfile.TemporaryDirectory()
+        self.temp=temporary_test_directory()
         self.addCleanup(self.temp.cleanup)
         self.root=create_dataset(Path(self.temp.name))
 
@@ -109,7 +116,7 @@ class ModelTests(unittest.TestCase):
     def test_train_save_reload_and_test_guard(self):
         from zodiac.engine import train,evaluate
         from zodiac.inference import Predictor
-        with tempfile.TemporaryDirectory() as tmp:
+        with temporary_test_directory() as tmp:
             root=Path(tmp)/"dataset"
             root.mkdir()
             create_dataset(root)

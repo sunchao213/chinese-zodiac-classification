@@ -145,4 +145,6 @@ New-Item -ItemType Directory -Force $env:TEMP | Out-Null
 
 无需额外测试框架。缺少Paddle时，数据与指标检查仍可执行，模型与训练检查会明确标为跳过；不能把跳过当作模型验证成功。
 
+测试数据和临时模型固定生成在项目内的`.cache/test-tmp/`，测试结束自动清理，不使用Windows默认的C盘临时目录。测试中故意构造一组重复图片以验证检查器能拒绝它，因此出现`cross-split duplicate groups=1`后跟`ok`属于预期结果；极小合成数据训练的0%准确率不代表正式模型效果。
+
 参考框架：[PaddlePaddle](https://github.com/PaddlePaddle/Paddle)、[PaddleClas](https://github.com/PaddlePaddle/PaddleClas)。本仓库直接使用PaddlePaddle内置视觉模型，不需要额外克隆整个PaddleClas。
