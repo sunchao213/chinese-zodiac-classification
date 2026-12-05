@@ -32,6 +32,14 @@ chinese-zodiac-classification/
 powershell -ExecutionPolicy Bypass -File scripts/setup.ps1
 ```
 
+国内网络可指定镜像，本机已用该镜像完成安装：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/setup.ps1 -IndexUrl https://mirrors.aliyun.com/pypi/simple
+```
+
+Python 3.12不再默认附带setuptools，飞桨3.2.2加载时仍需要它；本项目已将兼容版本加入依赖，不必另行手动补装。
+
 或者手动创建环境：
 
 ```powershell
