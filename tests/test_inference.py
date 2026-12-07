@@ -99,7 +99,7 @@ class InferenceTests(unittest.TestCase):
         script_path = self.root / "test_app.py"
         script_path.write_text(script, encoding="utf-8")
         with patch("zodiac.common.PROJECT_ROOT", self.root), \
-             patch("streamlit.file_uploader", return_value=BytesIO(self.image.read_bytes())), \
+             patch("streamlit.file_uploader", return_value=BytesIO(self.image.read_bytes())) as upload, \
              patch("zodiac.inference.load_checkpoint", wraps=load_checkpoint) as loader:
             app = AppTest.from_file(str(script_path), default_timeout=30).run()
             for _ in range(2):
@@ -109,6 +109,15 @@ class InferenceTests(unittest.TestCase):
                 self.assertEqual(len(app.subheader), 1)
                 self.assertIn(app.subheader[0].value, [c["name_zh"] for c in load_classes(PROJECT_ROOT)])
             self.assertEqual(loader.call_count, 1)
+            self.assertEqual([tab.label for tab in app.tabs], ["图片识别", "模型对比"])
+            app.run()
+            self.assertEqual(len(app.subheader), 1)
+            self.assertEqual(loader.call_count, 1)
+            changed_image = BytesIO()
+            Image.new("RGB", (40, 32), "red").save(changed_image, format="PNG")
+            upload.return_value = changed_image
+            app.run()
+            self.assertEqual(len(app.subheader), 0)
 
 
 if __name__ == "__main__":

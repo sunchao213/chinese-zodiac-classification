@@ -4,3 +4,11 @@ gatherUsageStats = false
 [server]
 address = "127.0.0.1"
 
+[theme]
+base = "light"
+primaryColor = "#bc543c"
+backgroundColor = "#f7f7f2"
+secondaryBackgroundColor = "#eeefe7"
+textColor = "#233b36"
+font = "sans serif"
+
