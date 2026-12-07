@@ -131,6 +131,8 @@ New-Item -ItemType Directory -Force $env:TEMP | Out-Null
 
 演示界面只监听本机地址。上传图片不会发送到第三方服务。预测随模型加载同一套类别顺序和预处理，显示最高3类分数；softmax分数不是校准后的正确概率。
 
+若旧版本页面提示“只有在动态图模式下才能调用numpy”，更新代码后停止并重新运行上述Streamlit命令，清除进程内缓存。模型加载和预测现已显式使用动态图上下文，无需重新训练或下载权重。
+
 ## 组员下载训练权重
 
 模型下载入口：[完成5轮训练的ResNet18权重](https://github.com/sunchao213/chinese-zodiac-classification/releases/tag/model-resnet18-baseline-5epochs-20261207)。下载ZIP后，把其中完整模型目录解压到`runs/`，无需重新训练即可预测。最佳权重来自第1轮，验证准确率约91.22%，并非最终测试成绩。权重与metadata.json必须配套。

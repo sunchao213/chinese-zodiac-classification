@@ -41,9 +41,10 @@ def load_checkpoint(directory, device="cpu"):
     meta = common.read_json(path / "metadata.json")
     if meta.get("schema_version") != 1:
         raise ValueError("Unsupported checkpoint metadata version")
-    paddle.set_device(device)
-    model = build_model(meta["model"], pretrained=False)
-    model.set_state_dict(paddle.load(str(path / "best.pdparams")))
-    model.eval()
+    # A web worker may start in static mode; checkpoint parameters must be eager.
+    with paddle.base.dygraph.guard(device):
+        model = build_model(meta["model"], pretrained=False)
+        model.set_state_dict(paddle.load(str(path / "best.pdparams")))
+        model.eval()
     return model, meta
 
