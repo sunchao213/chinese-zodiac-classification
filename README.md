@@ -2,7 +2,7 @@
 
 基于 **PaddlePaddle 3.2.2** 的课程实践项目。复用飞桨视觉模型，重点完成数据处理、VGG16与ResNet18的训练对比、至少10次调参、指标分析和图片预测。
 
-当前代码提供完整实验流程；没有声称完成正式训练，也没有预置识别成绩。流程检查模型必须与正式模型区分。
+当前代码提供完整实验流程，并通过Releases分享ResNet18阶段权重。其验证准确率约91.22%，尚非最终测试成绩；正式完整对比实验尚未结束。流程检查模型与全数据训练权重已分开标明。
 
 ## 1 代码和数据放在哪里
 
@@ -130,6 +130,20 @@ New-Item -ItemType Directory -Force $env:TEMP | Out-Null
 ```
 
 演示界面只监听本机地址。上传图片不会发送到第三方服务。预测随模型加载同一套类别顺序和预处理，显示最高3类分数；softmax分数不是校准后的正确概率。
+
+## 组员下载训练权重
+
+模型下载入口：[GitHub Releases](https://github.com/sunchao213/chinese-zodiac-classification/releases)。下载ZIP后，把其中完整模型目录解压到`runs/`，无需重新训练即可预测。当前发布的是ResNet18最佳快照：验证准确率约91.22%，并非最终测试成绩。权重与metadata.json必须配套。
+
+详细步骤与发布状态见[组员下载模型](docs/组员下载模型.md)。Git克隆不会带上Release附件，后续训练也不会自动上传新权重。
+
+## 云端共享训练进度
+
+W&B访问受限时可以改用[SwanLab共享训练](docs/SwanLab共享训练.md)，本机已安装组件并验证离线记录。新训练用`--swanlab`，已有训练用`share_existing_run.py --provider swanlab --follow`。
+
+已支持W&B实验看板。添加`--wandb --wandb-entity 你的团队标识`即可在新训练中同步指标；已开始的训练可用`scripts/share_existing_run.py --follow`另开终端共享，无需重启。组件在本机已安装，但还需要你自己的W&B账号登录、项目权限和entity才能在线接通。
+
+具体登录、运行命令和组员访问方式见[云端共享训练进度](docs/云端共享训练进度.md)。默认只同步数值指标和参数，图片与权重留在本地。
 
 ## 8 数据局限与报告
 

@@ -46,6 +46,17 @@ def main():
     train.add_argument("--image-size", type=int)
     train.add_argument("--no-pretrained", action="store_true")
     train.add_argument("--limit-per-class", type=int, help="仅检查流程，限制train/valid每类样本，结果标为smoke")
+    sharing = train.add_mutually_exclusive_group()
+    sharing.add_argument("--wandb", action="store_true", help="同步训练指标到W&B，需提前登录")
+    sharing.add_argument("--swanlab", action="store_true", help="同步训练指标到SwanLab，需提前登录")
+    train.add_argument("--wandb-project", default="chinese-zodiac-classification")
+    train.add_argument("--wandb-entity", help="W&B用户名或团队标识，不是GitHub用户名")
+    train.add_argument("--wandb-name", help="云端实验名称，默认使用输出目录名")
+    train.add_argument("--wandb-mode", choices=["online", "offline"], default="online")
+    train.add_argument("--swanlab-project", default="chinese-zodiac-classification")
+    train.add_argument("--swanlab-workspace", help="SwanLab个人或团队空间标识")
+    train.add_argument("--swanlab-name", help="云端实验名称，默认使用输出目录名")
+    train.add_argument("--swanlab-mode", choices=["online", "offline"], default="online")
     evaluation = commands.add_parser("evaluate", help="选定最终配置后再评估test")
     evaluation.add_argument("--data-root", required=True)
     evaluation.add_argument("--checkpoint", required=True)
@@ -68,7 +79,13 @@ def main():
                 config[key] = getattr(args,key)
         if args.no_pretrained:
             config["pretrained"] = False
-        run_train(config,args.data_root,args.output,args.limit_per_class)
+        tracking = ({"project":args.wandb_project, "entity":args.wandb_entity,
+                     "name":args.wandb_name, "mode":args.wandb_mode} if args.wandb else None)
+        if args.swanlab:
+            tracking = {"provider":"swanlab", "project":args.swanlab_project,
+                        "entity":args.swanlab_workspace, "name":args.swanlab_name,
+                        "mode":args.swanlab_mode}
+        run_train(config,args.data_root,args.output,args.limit_per_class,tracking=tracking)
     elif args.command == "evaluate":
         from .engine import evaluate
         evaluate(args.checkpoint,args.data_root,args.split,args.device,args.allow_smoke_test)

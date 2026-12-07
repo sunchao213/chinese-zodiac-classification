@@ -11,4 +11,7 @@ runs/
 *.zip
 .env
 .streamlit/secrets.toml
+wandb/
+.swanlab/
+swanlog/
 

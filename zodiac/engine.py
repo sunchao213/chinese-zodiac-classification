@@ -86,12 +86,18 @@ def plot_history(history, output):
     plt.close(fig)
 
 
-def train(config, data_root, output, limit_per_class=None):
+def train(config, data_root, output, limit_per_class=None, tracking=None):
     config = {**DEFAULTS, **config}
     validate_config(config)
     data_root, output = Path(data_root).resolve(), Path(output).resolve()
     if output.exists() and any(output.iterdir()):
         raise FileExistsError(f"Refusing to overwrite nonempty run: {output}")
+    from .tracking import create_tracker
+    with create_tracker(tracking, config, output) as tracker:
+        return _train(config, data_root, output, limit_per_class, tracker)
+
+
+def _train(config, data_root, output, limit_per_class, tracker):
     paddle.set_device(config["device"])
     random.seed(config["seed"])
     np.random.seed(config["seed"])
@@ -115,6 +121,9 @@ def train(config, data_root, output, limit_per_class=None):
                 "architecture_note":"VGG16: 13 original convolutions, global average pooling, 512-128-12 head" if config["model"]=="vgg16" else "ResNet18: original backbone, 12-class output"}
     write_json(output / "config.json", config)
     write_json(output / "metadata.json", metadata)
+    tracker.summary({"smoke_only":metadata["smoke_only"], "training_samples":len(trainset),
+                     "validation_samples":len(validset), "parameter_count":parameters,
+                     "data_fingerprint":train_data_hash})
     kwargs = {"learning_rate":config["learning_rate"], "parameters":model.parameters(), "weight_decay":config["weight_decay"]}
     optimizer = (paddle.optimizer.Adam(**kwargs) if config["optimizer"]=="adam" else
                  paddle.optimizer.Momentum(momentum=config["momentum"], **kwargs))
@@ -135,22 +144,30 @@ def train(config, data_root, output, limit_per_class=None):
             count += batch_n
             if step % 20 == 0:
                 print(f"epoch={epoch} step={step}/{len(trainloader)} train_loss={train_loss/count:.4f}", flush=True)
+            if step == 1 or step % 20 == 0 or step == len(trainloader):
+                tracker.log({"batch/global_step":(epoch-1)*len(trainloader)+step,
+                             "batch/epoch":epoch, "batch/step":step, "batch/steps_per_epoch":len(trainloader),
+                             "batch/train_loss":train_loss/count, "batch/train_accuracy":correct/count})
         metrics, _, _, _ = evaluate_model(model, validloader, classes)
         record = {"epoch":epoch,"train_loss":train_loss/count,"train_accuracy":correct/count,
                   "valid_loss":metrics["loss"],"valid_accuracy":metrics["accuracy"],
                   "valid_macro_f1":metrics["macro_f1"],"elapsed_seconds":time.perf_counter()-started}
         history.append(record)
         write_csv(output / "history.csv", history, list(record))
+        tracker.log({"epoch":epoch, **{f"epoch/{key}":value for key,value in record.items() if key != "epoch"}})
         if metrics["accuracy"] > best:
             best = metrics["accuracy"]
             paddle.save(model.state_dict(), str(output / "best.pdparams"))
             metadata.update(best_epoch=epoch, best_valid_accuracy=best, best_valid_macro_f1=metrics["macro_f1"])
             write_json(output / "metadata.json", metadata)
             save_metrics(output / "best_validation", metrics, classes)
+            tracker.summary({"best_epoch":epoch, "best_valid_accuracy":best,
+                             "best_valid_macro_f1":metrics["macro_f1"]})
         print(f"epoch={epoch} train_acc={correct/count:.4f} valid_acc={metrics['accuracy']:.4f} valid_f1={metrics['macro_f1']:.4f}", flush=True)
     metadata["training_seconds"] = time.perf_counter() - started
     write_json(output / "metadata.json", metadata)
     plot_history(history, output / "learning_curves.png")
+    tracker.summary({"training_seconds":metadata["training_seconds"]})
     print(f"Saved best checkpoint: {output}; test set was not evaluated", flush=True)
     return metadata
 
