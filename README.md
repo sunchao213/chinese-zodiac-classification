@@ -8,6 +8,8 @@
 
 需要GPU训练时，按[AI Studio GPU训练](docs/AI-Studio-GPU训练.md)迁移代码和固定划分数据；不要用项目CPU版依赖覆盖平台GPU版飞桨。
 
+本机有NVIDIA显卡时也可按[本机GPU训练](docs/本机GPU训练.md)创建独立`.venv-gpu`环境，通过短测估算耗时，保留原CPU环境用于页面演示。
+
 ## 1 代码和数据放在哪里
 
 本机代码：`E:\人工智能\chinese-zodiac-classification`

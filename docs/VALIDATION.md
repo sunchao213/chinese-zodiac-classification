@@ -8,6 +8,8 @@
 
 ## 本机环境
 
+2026年12月8日另建E盘`.venv-gpu`训练环境，安装飞桨官方Windows CPython 3.12 CUDA 11.8版`paddlepaddle-gpu==3.2.2`及NVIDIA运行库。`pip check`无损坏依赖，CUDA可用、GPU数量1，官方`paddle.utils.run_check()`确认1张GPU运算通过。使用本机RTX 4060 Laptop 8GB，以真实训练数据、224像素输入、batch size 16预热3步并计时20步：VGG16每步约0.189秒、ResNet18约0.094秒；结合5个验证批次，5轮分别外推约7.34和3.75分钟。排除加载、指纹、保存、绘图和长期热降频，非正式训练完成时间。另用真实数据每类2张、64像素VGG16运行1轮GPU流程检查并成功保存、用CPU重载预测；结果标为smoke，仅验证流程、不评价正式识别性能，不读取测试集。官方运行库在卷积初始化打印cuDNN版本提示，前反向运算及保存重载本次均通过。原CPU环境与正式权重保留。操作见[本机GPU训练](本机GPU训练.md)。
+
 - 运行环境：`E:\人工智能\chinese-zodiac-classification\.venv`，Python 3.12.3。
 - PaddlePaddle 3.2.2 CPU版，官方`paddle.utils.run_check()`通过。
 - NumPy 1.26.4、Pillow 11.3.0、Matplotlib 3.10.7、Streamlit 1.50.0。
