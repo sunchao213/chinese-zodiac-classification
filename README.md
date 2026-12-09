@@ -4,7 +4,7 @@
 
 当前代码提供完整实验流程。12组对比实验已经完成，最终模型和测试结果已发布到 [GitHub Release `models-final-20261209`](https://github.com/sunchao213/chinese-zodiac-classification/releases/tag/models-final-20261209)：ResNet18-D 测试准确率92.68%，VGG16-C测试准确率91.35%。组员下载对应ZIP并解压到`runs/`即可使用，无需重新训练。
 
-协作方式：组长统一训练与发布，组员下载同版本权重即可使用，参见[统一训练与模型发布](docs/统一训练与模型发布.md)。本地演示页面采用并排图片预览与候选结果，另有模型验证成绩和曲线对比；共享和发布不放在演示页面中。
+协作方式：组长统一训练与发布，组员下载同版本权重即可使用。第一次运行请按[组员使用教程（Windows，从零开始）](docs/组员使用教程.md)操作；发布流程参见[统一训练与模型发布](docs/统一训练与模型发布.md)。本地演示页面采用并排图片预览与候选结果，另有模型验证成绩和曲线对比；共享和发布不放在演示页面中。
 
 需要GPU训练时，按[AI Studio GPU训练](docs/AI-Studio-GPU训练.md)迁移代码和固定划分数据；不要用项目CPU版依赖覆盖平台GPU版飞桨。
 
@@ -139,13 +139,13 @@ New-Item -ItemType Directory -Force $env:TEMP | Out-Null
 
 演示界面只监听本机地址。上传图片不会发送到第三方服务。预测随模型加载同一套类别顺序和预处理，显示最高3类分数；softmax分数不是校准后的正确概率。
 
-页面默认只展示可用的正式训练模型，在侧栏选择`resnet18_baseline`即可演示。需要检查旧流程时可开启“显示流程检查模型”；`env_check`、`tracking_check`、`swanlab_check`不能作为正式识别结果。切换模型或图片后重新点击“开始识别”，无需停止服务。验证成绩、训练状态和曲线均读取本机实际模型目录，不填充虚构成绩。
+页面默认只展示可用的正式训练模型，在侧栏选择`resnet18_D`或`vgg16_C`即可演示。需要检查旧流程时可开启“显示流程检查模型”；`env_check`、`tracking_check`、`swanlab_check`不能作为正式识别结果。切换模型或图片后重新点击“开始识别”，无需停止服务。验证成绩、训练状态和曲线均读取本机实际模型目录，不填充虚构成绩。
 
 若旧版本页面提示“只有在动态图模式下才能调用numpy”，更新代码后停止并重新运行上述Streamlit命令，清除进程内缓存。模型加载和预测现已显式使用动态图上下文，无需重新训练或下载权重。
 
 ## 组员下载训练权重
 
-模型下载入口：[完成5轮训练的ResNet18权重](https://github.com/sunchao213/chinese-zodiac-classification/releases/tag/model-resnet18-baseline-5epochs-20261207)。下载ZIP后，把其中完整模型目录解压到`runs/`，无需重新训练即可预测。最佳权重来自第1轮，验证准确率约91.22%，并非最终测试成绩。权重与metadata.json必须配套。
+模型下载入口：[两个最终模型和测试结果](https://github.com/sunchao213/chinese-zodiac-classification/releases/tag/models-final-20261209)。下载两个模型ZIP后，把其中完整模型目录解压到`runs/`，形成`runs/resnet18_D`和`runs/vgg16_C`，无需重新训练即可预测。权重与metadata.json必须配套。旧5轮基线Release仅作历史记录。
 
 详细步骤与发布状态见[组员下载模型](docs/组员下载模型.md)。Git克隆不会带上Release附件，后续训练也不会自动上传新权重。
 
