@@ -12,7 +12,7 @@ sys.path.insert(0,str(ROOT))
 from zodiac.common import read_json,write_json
 
 
-def package_checkpoint(source, destination, allow_smoke=False):
+def package_checkpoint(source, destination, allow_smoke=False, include_test_results=False):
     source=Path(source).resolve()
     destination=Path(destination).resolve()
     if destination.exists():
@@ -41,6 +41,23 @@ def package_checkpoint(source, destination, allow_smoke=False):
     contents={'best.pdparams':weights,'metadata.json':meta_bytes,'classes.json':json.dumps(meta['classes'],ensure_ascii=False,indent=2).encode('utf-8')}
     if history:
         contents['history.csv']=history
+    test_note='No final test results are included in this release.'
+    if include_test_results:
+        if meta['smoke_only'] or 'training_seconds' not in meta:
+            raise ValueError('Test results require a completed full-data model')
+        metrics=read_json(source/'evaluation_test/metrics.json')
+        if metrics.get('split')!='test' or metrics.get('smoke_only') is not False or metrics.get('samples',0)<1:
+            raise ValueError('Invalid saved final test results')
+        snapshot.update(test_evaluated_for_release=True,
+                        test_metrics={k:metrics[k] for k in ['samples','accuracy','macro_precision','macro_recall','macro_f1']})
+        for name in ['metrics.json','per_class.csv','confusion_matrix.csv','confusion_matrix.png']:
+            path=source/'evaluation_test'/name
+            if path.is_file():
+                contents[f'evaluation_test/{name}']=path.read_bytes()
+        test_note=(f"Saved final test results: samples={metrics['samples']}, accuracy={metrics['accuracy']:.6%}, "
+                   f"Macro F1={metrics['macro_f1']:.6f}. Packaging does not rerun evaluation.")
+    if (source/'learning_curves.png').is_file():
+        contents['learning_curves.png']=(source/'learning_curves.png').read_bytes()
     note=f'''# Shared model checkpoint
 
 Model: {meta['model']}
@@ -51,7 +68,8 @@ Snapshot status: {status}
 Recorded epochs: {len(records)} / planned {meta['config']['epochs']}
 
 This is a snapshot of the best saved checkpoint. Validation accuracy is not test accuracy.
-No final test set was evaluated for this release. Weights and metadata must stay together.
+{test_note}
+Weights and metadata must stay together.
 This package supports prediction; optimizer state for exact training resumption is not included.
 
 Extract this directory into the cloned repository's runs/ folder, install requirements.txt, then:
@@ -86,5 +104,6 @@ if __name__=='__main__':
     parser.add_argument('--checkpoint',required=True)
     parser.add_argument('--output',required=True)
     parser.add_argument('--allow-smoke',action='store_true')
+    parser.add_argument('--include-test-results',action='store_true',help='附带已保存的最终测试汇总，不重新评估')
     args=parser.parse_args()
-    package_checkpoint(args.checkpoint,args.output,args.allow_smoke)
+    package_checkpoint(args.checkpoint,args.output,args.allow_smoke,args.include_test_results)

@@ -1,4 +1,5 @@
 import csv
+import math
 import random
 import time
 from pathlib import Path
@@ -15,7 +16,7 @@ from paddle import nn
 DEFAULTS = {"model":"resnet18", "pretrained":True, "epochs":20, "batch_size":16,
             "learning_rate":0.0001, "optimizer":"adam", "momentum":0.9,
             "weight_decay":0.0, "augmentation":"basic", "image_size":224, "seed":42,
-            "device":"cpu"}
+            "device":"cpu", "early_stopping_patience":0, "early_stopping_min_delta":0.0}
 
 
 def validate_config(config):
@@ -27,6 +28,12 @@ def validate_config(config):
         raise ValueError("epochs >= 1, batch_size >= 2, image_size >= 32 required")
     if config["learning_rate"] <= 0 or config["weight_decay"] < 0:
         raise ValueError("Invalid learning rate or weight decay")
+    patience = config.get("early_stopping_patience", 0)
+    delta = config.get("early_stopping_min_delta", 0.0)
+    if isinstance(patience, bool) or not isinstance(patience, int) or patience < 0:
+        raise ValueError("early_stopping_patience must be a nonnegative integer")
+    if not math.isfinite(delta) or delta < 0:
+        raise ValueError("early_stopping_min_delta must be finite and nonnegative")
 
 
 class PaddleDataset(paddle.io.Dataset):
@@ -129,6 +136,7 @@ def _train(config, data_root, output, limit_per_class, tracker):
                  paddle.optimizer.Momentum(momentum=config["momentum"], **kwargs))
     criterion = nn.CrossEntropyLoss()
     best, history, started = -1.0, [], time.perf_counter()
+    stopping_best, stale_epochs = -1.0, 0
     for epoch in range(1, config["epochs"] + 1):
         model.train()
         train_loss, correct, count = 0.0, 0, 0
@@ -164,6 +172,20 @@ def _train(config, data_root, output, limit_per_class, tracker):
             tracker.summary({"best_epoch":epoch, "best_valid_accuracy":best,
                              "best_valid_macro_f1":metrics["macro_f1"]})
         print(f"epoch={epoch} train_acc={correct/count:.4f} valid_acc={metrics['accuracy']:.4f} valid_f1={metrics['macro_f1']:.4f}", flush=True)
+        # Keep the checkpoint with the highest accuracy, even if its improvement
+        # is too small to reset the separate early-stopping patience counter.
+        if metrics["accuracy"] > stopping_best + config["early_stopping_min_delta"]:
+            stopping_best, stale_epochs = metrics["accuracy"], 0
+        else:
+            stale_epochs += 1
+        if config["early_stopping_patience"] and stale_epochs >= config["early_stopping_patience"]:
+            print(f"Early stopping at epoch={epoch}: validation accuracy did not improve by more than "
+                  f"{config['early_stopping_min_delta']} for {stale_epochs} epochs; best checkpoint retained", flush=True)
+            break
+    metadata.update(completed_epochs=len(history),
+                    stopped_early=len(history) < config["epochs"],
+                    stopping_metric="valid_accuracy",
+                    stop_reason="early_stopping" if len(history) < config["epochs"] else "max_epochs")
     metadata["training_seconds"] = time.perf_counter() - started
     write_json(output / "metadata.json", metadata)
     plot_history(history, output / "learning_curves.png")

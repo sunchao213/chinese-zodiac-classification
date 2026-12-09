@@ -44,6 +44,8 @@ def main():
     train.add_argument("--epochs", type=int)
     train.add_argument("--batch-size", type=int)
     train.add_argument("--image-size", type=int)
+    train.add_argument("--early-stopping-patience", type=int, help="验证准确率连续若干轮未明显提升时停止；0禁用")
+    train.add_argument("--early-stopping-min-delta", type=float, help="重置早停计数所需的最小验证准确率提升")
     train.add_argument("--no-pretrained", action="store_true")
     train.add_argument("--limit-per-class", type=int, help="仅检查流程，限制train/valid每类样本，结果标为smoke")
     sharing = train.add_mutually_exclusive_group()
@@ -74,7 +76,7 @@ def main():
     elif args.command == "train":
         from .engine import train as run_train
         config = read_json(args.config)
-        for key in ["device", "epochs", "batch_size", "image_size"]:
+        for key in ["device", "epochs", "batch_size", "image_size", "early_stopping_patience", "early_stopping_min_delta"]:
             if getattr(args,key) is not None:
                 config[key] = getattr(args,key)
         if args.no_pretrained:

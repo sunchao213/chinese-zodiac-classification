@@ -49,3 +49,22 @@ class PackageTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             package_checkpoint(self.source,destination)
         self.assertEqual(destination.read_bytes(),b'existing')
+
+    def test_completed_model_includes_saved_test_summary_and_hashes(self):
+        self.meta['training_seconds']=5
+        self.write_meta()
+        metrics={'split':'test','smoke_only':False,'samples':12,'accuracy':0.75,
+                 'macro_precision':0.7,'macro_recall':0.8,'macro_f1':0.74}
+        evaluation=self.source/'evaluation_test'
+        evaluation.mkdir()
+        (evaluation/'metrics.json').write_text(json.dumps(metrics))
+        destination=self.root/'final.zip'
+        snapshot=package_checkpoint(self.source,destination,include_test_results=True)
+        self.assertTrue(snapshot['test_evaluated_for_release'])
+        self.assertEqual(snapshot['test_metrics']['accuracy'],0.75)
+        with ZipFile(destination) as archive:
+            self.assertEqual(json.loads(archive.read('model/evaluation_test/metrics.json')),metrics)
+            for line in archive.read('model/SHA256SUMS.txt').decode().splitlines():
+                digest,name=line.split('  ',1)
+                self.assertEqual(hashlib.sha256(archive.read('model/'+name)).hexdigest(),digest)
+            self.assertIn('Saved final test results',archive.read('model/MODEL_README.md').decode())
