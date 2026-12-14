@@ -6,7 +6,7 @@
 
 协作方式：组长统一训练与发布，组员下载同版本权重即可使用。第一次运行请按[组员使用教程（Windows，从零开始）](docs/组员使用教程.md)操作；发布流程参见[统一训练与模型发布](docs/统一训练与模型发布.md)。本地演示页面采用并排图片预览与候选结果，另有模型验证成绩和曲线对比；共享和发布不放在演示页面中。
 
-需要GPU训练时，按[AI Studio GPU训练](docs/AI-Studio-GPU训练.md)迁移代码和固定划分数据；不要用项目CPU版依赖覆盖平台GPU版飞桨。
+将已训练项目放到AI Studio并公开时，先按[AI Studio项目运行与发布](docs/AI-Studio项目发布.md)使用根目录的`AI_Studio_运行.ipynb`，可加载最终权重直接预测，无需重训。需要GPU训练时，按[AI Studio GPU训练](docs/AI-Studio-GPU训练.md)迁移代码和固定划分数据；不要用项目CPU版依赖覆盖平台GPU版飞桨。
 
 本机有NVIDIA显卡时也可按[本机GPU训练](docs/本机GPU训练.md)创建独立`.venv-gpu`环境，通过短测估算耗时，保留原CPU环境用于页面演示。
 
