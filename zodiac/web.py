@@ -3,6 +3,35 @@ from html import escape
 
 ZODIAC = ["鼠", "牛", "虎", "兔", "龙", "蛇", "马", "羊", "猴", "鸡", "狗", "猪"]
 
+SIMPLE_STYLES = """
+<style>
+.stApp, [data-testid="stHeader"] { background:#fff; color:#000; }
+html, body, .stApp { font-family:"Microsoft YaHei","Segoe UI",sans-serif; }
+.block-container { max-width:1400px; padding:1.8rem 3rem 2rem; }
+h1 { color:#000 !important; font-size:clamp(38px,4vw,54px) !important; font-weight:800 !important; }
+h2.panel-heading { color:#000; font-size:30px; font-weight:750; padding:18px 0 12px; border-top:2px solid #000; }
+.stApp p, .stApp label, .stApp li { color:#000; font-size:22px; line-height:1.65; }
+[data-testid="stRadio"] label p { font-size:26px; font-weight:750; }
+[data-testid="stRadio"] [role="radiogroup"] { gap:2.5rem; margin:10px 0 24px; }
+[data-testid="stRadio"] [role="radiogroup"] label { padding:12px 20px; border:2px solid #000; border-radius:6px; }
+[data-testid="stRadio"] input { accent-color:#000; }
+[data-testid="stFileUploaderDropzone"] { background:#fff; border:2px dashed #777; }
+.stButton > button { background:#000 !important; border:2px solid #000 !important; color:#fff !important; min-height:64px; border-radius:6px; }
+.stButton > button p { color:#fff !important; font-size:26px; font-weight:750; }
+.stButton > button:disabled { background:#eee !important; border-color:#ccc !important; }
+.stButton > button:disabled p { color:#666 !important; }
+[data-testid="stFileUploader"] button { background:#fff; color:#000; border:2px solid #000; font-size:20px; }
+.empty-panel { min-height:200px; display:flex; align-items:center; justify-content:center; border:1px solid #ddd; color:#444; font-size:24px; padding:24px; text-align:center; }
+[data-testid="stSubheader"] h3 { font-size:72px !important; font-weight:800 !important; color:#000 !important; }
+.prediction-score { font-size:44px; font-weight:750; color:#000; line-height:1.2; margin:0 0 22px; }
+.candidate-title { color:#000; font-size:24px; font-weight:700; margin-bottom:8px; }
+.candidate-row { display:flex; justify-content:space-between; font-size:26px; color:#000; border-bottom:1px solid #ddd; padding:12px 0; }
+[data-testid="stCaptionContainer"] p { font-size:18px; color:#444; }
+[data-testid="stImage"] img { max-height:460px; object-fit:contain; }
+@media(max-width:800px) { .block-container { padding:1.2rem 1rem; } .stApp p {font-size:20px;} [data-testid="stRadio"] [role="radiogroup"] {gap:.5rem;} }
+</style>
+"""
+
 STYLES = """
 <style>
 :root { --ink:#233b36; --muted:#73817b; --accent:#bc543c; --line:#e6e5dc; }

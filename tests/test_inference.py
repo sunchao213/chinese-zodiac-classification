@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 import importlib.util
+import shutil
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -98,6 +99,15 @@ class InferenceTests(unittest.TestCase):
         )
         script_path = self.root / "test_app.py"
         script_path.write_text(script, encoding="utf-8")
+        # Two independent synthetic checkpoint directories exercise the dual-model
+        # UI and caches. Architecture output checks live in test_project.py.
+        for name in ("resnet18_D", "vgg16_C"):
+            target = self.root / "runs" / name
+            shutil.copytree(self.checkpoint, target)
+            from zodiac.common import read_json
+            metadata = read_json(target / "metadata.json")
+            metadata["smoke_only"] = False
+            write_json(target / "metadata.json", metadata)
         with patch("zodiac.common.PROJECT_ROOT", self.root), \
              patch("streamlit.file_uploader", return_value=BytesIO(self.image.read_bytes())) as upload, \
              patch("zodiac.inference.load_checkpoint", wraps=load_checkpoint) as loader:
@@ -106,13 +116,14 @@ class InferenceTests(unittest.TestCase):
                 app.button[0].click().run()
                 self.assertFalse(list(app.exception))
                 self.assertFalse(list(app.error))
-                self.assertEqual(len(app.subheader), 1)
-                self.assertIn(app.subheader[0].value, [c["name_zh"] for c in load_classes(PROJECT_ROOT)])
-            self.assertEqual(loader.call_count, 1)
+                self.assertEqual(len(app.subheader), 2)
+                for heading in app.subheader:
+                    self.assertIn(heading.value, [c["name_zh"] for c in load_classes(PROJECT_ROOT)])
+            self.assertEqual(loader.call_count, 2)
             self.assertEqual(len(app.tabs), 0)
             app.run()
-            self.assertEqual(len(app.subheader), 1)
-            self.assertEqual(loader.call_count, 1)
+            self.assertEqual(len(app.subheader), 2)
+            self.assertEqual(loader.call_count, 2)
             changed_image = BytesIO()
             Image.new("RGB", (40, 32), "red").save(changed_image, format="PNG")
             upload.return_value = changed_image

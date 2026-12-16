@@ -6,9 +6,9 @@ address = "127.0.0.1"
 
 [theme]
 base = "light"
-primaryColor = "#bc543c"
-backgroundColor = "#f7f7f2"
-secondaryBackgroundColor = "#eeefe7"
-textColor = "#233b36"
+primaryColor = "#000000"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f5f5f5"
+textColor = "#000000"
 font = "sans serif"
 
