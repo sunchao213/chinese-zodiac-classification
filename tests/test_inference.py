@@ -109,7 +109,7 @@ class InferenceTests(unittest.TestCase):
                 self.assertEqual(len(app.subheader), 1)
                 self.assertIn(app.subheader[0].value, [c["name_zh"] for c in load_classes(PROJECT_ROOT)])
             self.assertEqual(loader.call_count, 1)
-            self.assertEqual([tab.label for tab in app.tabs], ["图片识别", "模型对比"])
+            self.assertEqual(len(app.tabs), 0)
             app.run()
             self.assertEqual(len(app.subheader), 1)
             self.assertEqual(loader.call_count, 1)

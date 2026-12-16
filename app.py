@@ -8,7 +8,7 @@ import streamlit as st
 
 from zodiac.common import PROJECT_ROOT, read_json
 from zodiac.inference import Predictor
-from zodiac.web import STYLES, comparison_table, ranking, section, zodiac_strip
+from zodiac.web import STYLES, ranking, section, zodiac_strip
 
 
 st.set_page_config(page_title="十二生肖 · 图像识别", page_icon="🐯", layout="wide")
@@ -36,13 +36,16 @@ def get_predictor(path, weights_modified, metadata_modified):
     return Predictor(path, "cpu")
 
 
+metadata_paths = list((PROJECT_ROOT / 'runs').glob('*/metadata.json'))
+metadata_paths += list((PROJECT_ROOT / 'runs/experiments_gpu_20261208').glob('*/metadata.json'))
 all_runs = {
     str(path.parent.relative_to(PROJECT_ROOT)): read_metadata(path.parent)
-    for path in sorted((PROJECT_ROOT / "runs").glob("*/metadata.json"))
+    for path in sorted(metadata_paths)
 }
 available = [name for name in all_runs if (PROJECT_ROOT / name / "best.pdparams").is_file()]
-available.sort(key=lambda name: (model_label(all_runs[name]) != "正式训练模型", name))
+available.sort(key=lambda name: (Path(name).name not in ('resnet18_D', 'vgg16_C'), model_label(all_runs[name]) != "正式训练模型", name))
 trained = [name for name in available if model_label(all_runs[name]) == "正式训练模型"]
+final_models = [name for name in trained if Path(name).name in ('resnet18_D', 'vgg16_C')]
 
 with st.sidebar:
     st.markdown(
@@ -52,8 +55,8 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
     st.markdown('<div class="sidebar-label">MODEL / 选择识别模型</div>', unsafe_allow_html=True)
-    show_checks = st.toggle("显示流程检查模型", value=False, help="检查模型用于验证代码流程，不用于正式演示。")
-    choices = available if show_checks or not trained else trained
+    show_checks = st.toggle("显示其他实验模型", value=False, help="默认使用两个最终模型；其他训练及流程检查模型仅供查看。")
+    choices = available if show_checks else (final_models or trained or available)
     if choices:
         selected = st.selectbox(
             "选择模型", choices,
@@ -70,15 +73,8 @@ with st.sidebar:
         else:
             st.warning("当前为流程检查模型，结果不代表正式识别能力。请优先使用正式训练模型。")
         st.markdown("---")
-        accuracy = meta.get("best_valid_accuracy")
-        f1 = meta.get("best_valid_macro_f1")
-        st.metric("最佳验证准确率", f"{accuracy:.2%}" if accuracy is not None else "—")
-        st.metric("验证集 Macro F1", f"{f1:.4f}" if f1 is not None else "—")
-        st.caption("以上是验证集成绩，并非最终测试成绩。")
-        size = meta.get("preprocess", {}).get("image_size", "—")
         st.markdown(
-            f'<div class="model-detail">输入尺寸　{size} × {size}<br>'
-            f'最佳轮次　第 {meta.get("best_epoch", "—")} 轮<br>识别范围　12 个生肖类别</div>',
+            '<div class="model-detail">识别范围　12 个生肖类别<br>上传图片后点击“开始识别”</div>',
             unsafe_allow_html=True,
         )
     else:
@@ -99,9 +95,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-recognition, comparison = st.tabs(["图片识别", "模型对比"])
-
-with recognition:
+with st.container():
     raw, request_key = None, None
     if selected:
         weights_modified = (directory / "best.pdparams").stat().st_mtime_ns
@@ -187,33 +181,6 @@ with recognition:
             '<div class="tip-card">识别小贴士 · 尽量保留完整主体，避免多个动物同时入镜。'
             '截图中的文字、边框和复杂背景可能影响模型判断。</div>', unsafe_allow_html=True,
         )
-
-with comparison:
-    st.markdown(section("01", "用同一把尺子比较模型", "比较固定验证集上的最佳成绩；不把流程检查结果作为正式实验成绩。"), unsafe_allow_html=True)
-    records = []
-    for name, info in all_runs.items():
-        if info.get("smoke_only") is not False:
-            continue
-        has_weights = name in available
-        records.append({
-            "实验名称": Path(name).name,
-            "模型": {"resnet18": "ResNet18", "vgg16": "VGG16"}.get(info.get("model"), "未知"),
-            "状态": "训练已完成" if "training_seconds" in info else "已有阶段权重" if has_weights else "尚无可用权重",
-            "最佳轮次": info.get("best_epoch"),
-            "验证准确率": info.get("best_valid_accuracy"),
-            "验证 Macro F1": info.get("best_valid_macro_f1"),
-        })
-    if records:
-        st.markdown(comparison_table(records), unsafe_allow_html=True)
-        st.caption("尚无可用权重只表示当前没有保存点，不能据此判断训练进程是否仍在运行。")
-    else:
-        st.info("放入正式训练模型后，这里会显示验证成绩。")
-    completed = [name for name in trained if (PROJECT_ROOT / name / "learning_curves.png").is_file()]
-    if completed:
-        st.markdown("**训练曲线**")
-        chart_run = st.selectbox("查看实验曲线", completed, format_func=lambda name: Path(name).name, key="curve_model")
-        st.image(str(PROJECT_ROOT / chart_run / "learning_curves.png"), width="stretch")
-    st.markdown('<div class="tip-card">先依据验证集确定模型与参数，再对最终方案进行测试集评估。单张图片识别正确，不等于模型在整个数据集上同样准确。</div>', unsafe_allow_html=True)
 
 st.markdown(
     '<div class="footer"><span>十二生肖图像识别 · ZODIAC VISION LAB</span>'
